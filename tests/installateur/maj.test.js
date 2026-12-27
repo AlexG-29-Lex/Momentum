@@ -1,6 +1,6 @@
 /* Essai des mises à jour sous Windows : le logiciel installé passe à la version suivante, fournie par un serveur local.
    Les blocages sont réels : une règle de contrôle d'applications de Windows, le mécanisme du Contrôle intelligent
-   des applications, interdit un fichier précis. Seulement sur les machines de GitHub Actions. */
+   des applications, interdit un programme précis. Seulement sur les machines de GitHub Actions. */
 'use strict';
 const { test, before, beforeEach, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -17,25 +17,23 @@ const essai = path.join(__dirname, '../../dist-essai');
 const ancien = path.join(__dirname, `../../dist/Momentum-Setup-${version}.exe`), nouveau = path.join(essai, `Momentum-Setup-${suivante}.exe`);
 const HOTES = path.join(process.env.SystemRoot || '', 'System32/drivers/etc/hosts');
 const options = { skip: permis ? false : 'réservé à GitHub Actions sous Windows', timeout: 240000 };
-let temporaire, serveur, adresse, hotes, annonce, demandes, interdits = false;
+let temporaire, serveur, adresse, hotes, annonce, demandes, interdits = false, numero = 0;
 
-// Interdit à Windows de lancer ces fichiers ; une liste vide lève l'interdiction
-function interdire(...fichiers) {
-  powershell(`
-    $d='${temporaire}'; $x="$d\\regle.xml"; $id='{5E2B7C1A-93D4-4F0E-8A66-1C7D90B3E2F5}'
-    Copy-Item "$env:windir\\schemas\\CodeIntegrity\\ExamplePolicies\\AllowAll.xml" "$d\\base.xml" -Force
-    $r=@(); foreach($f in @(${fichiers.map((f) => `'${f}'`).join(',')})) { $r += New-CIPolicyRule -Level Hash -Deny -DriverFilePath $f }
-    if ($r.Count) { Merge-CIPolicy -PolicyPaths "$d\\base.xml" -OutputFilePath $x -Rules $r | Out-Null } else { Copy-Item "$d\\base.xml" $x -Force }
-    Set-CIPolicyIdInfo -FilePath $x -ResetPolicyID | Out-Null
-    $t=[IO.File]::ReadAllText($x) -replace '<PolicyID>[^<]*',"<PolicyID>$id" -replace '<BasePolicyID>[^<]*',"<BasePolicyID>$id"; [IO.File]::WriteAllText($x,$t)
-    Set-RuleOption -FilePath $x -Option 3 -Delete; Set-RuleOption -FilePath $x -Option 11; Set-RuleOption -FilePath $x -Option 16
-    ConvertFrom-CIPolicy $x "$d\\$id.cip" | Out-Null
-    $s = & CiTool.exe --update-policy "$d\\$id.cip" -json; if ($LASTEXITCODE -ne 0) { throw "CiTool : $s" }`);
-  interdits = fichiers.length > 0;
-  for (const f of fichiers) { // la règle doit vraiment agir, sinon l'essai ne prouve rien
-    const copie = path.join(fs.mkdtempSync(path.join(temporaire, 'copie-')), 'essai.exe'); fs.copyFileSync(f, copie);
-    const r = spawnSync(copie, ['--version'], { timeout: 5000 });
-    assert.ok(r.error && r.error.code !== 'ETIMEDOUT', 'Windows devrait refuser ' + f);
+// Interdit à Windows de lancer les programmes à ces emplacements, par exemple '*\\essai.exe' ; une liste vide lève l'interdiction.
+// Règle écrite à la main : New-CIPolicyRule met plus de 3 minutes sur ces machines.
+function interdire(...chemins) {
+  const regles = chemins.map((c, i) => `<Deny ID="ID_DENY_D_${i}" FriendlyName="essai" FilePath="${c}" />`).join('');
+  const refs = chemins.map((_, i) => `<FileRuleRef RuleID="ID_DENY_D_${i}" />`).join('');
+  const id = '{5E2B7C1A-93D4-4F0E-8A66-1C7D90B3E2F5}', xml = path.join(temporaire, 'regle.xml'), cip = path.join(temporaire, id + '.cip');
+  fs.writeFileSync(xml, fs.readFileSync(path.join(process.env.SystemRoot, 'schemas/CodeIntegrity/ExamplePolicies/AllowAll.xml'), 'utf8')
+    .replace('<FileRules>', () => '<FileRules>' + regles).replaceAll('<FileRulesRef>', () => '<FileRulesRef>' + refs)
+    .replace(/<PolicyID>[^<]*/, '<PolicyID>' + id).replace(/<BasePolicyID>[^<]*/, '<BasePolicyID>' + id).replace(/<VersionEx>[^<]*/, '<VersionEx>1.0.9.' + ++numero));
+  powershell(`ConvertFrom-CIPolicy '${xml}' '${cip}' | Out-Null; $s = CiTool.exe --update-policy '${cip}' --json; if ($LASTEXITCODE -ne 0) { throw "CiTool : $s" }; Start-Sleep 2`);
+  interdits = chemins.length > 0;
+  for (const c of chemins) { // la règle doit vraiment agir, sinon l'essai ne prouve rien
+    const copie = path.join(fs.mkdtempSync(path.join(temporaire, 'copie-')), c.slice(2)); fs.mkdirSync(path.dirname(copie), { recursive: true });
+    fs.copyFileSync(path.join(process.env.SystemRoot, 'System32/where.exe'), copie);
+    assert.equal(spawnSync(copie, ['node'], { timeout: 9000 }).error?.code, 'UNKNOWN', 'Windows devrait refuser ' + c);
   }
 }
 
@@ -96,7 +94,7 @@ test('fermer le logiciel installe la mise à jour, sans rien demander', options,
 });
 
 test('Windows bloque l’ancien désinstallateur : la mise à jour se termine et le logiciel se rouvre', options, async (t) => {
-  interdire(path.join(dossier, 'Uninstall Momentum.exe'));
+  interdire('*\\Uninstall Momentum.exe', '*\\old-uninstaller.exe'); // l'original et la copie qu'en fait l'installateur
   const dans = await ouvrirPrete(); await poserTaille(dans, 31);
   const debut = Date.now(); dans("document.querySelector('header [data-maj]').click()");
   await inscrite(suivante); await jusqua(() => processus() > 0, 'le logiciel ne s’est pas rouvert', 60); await installateursFinis();
@@ -106,7 +104,7 @@ test('Windows bloque l’ancien désinstallateur : la mise à jour se termine et
 });
 
 test('Windows bloque le nouvel installateur : l’ancienne version reste ouverte et le dit', options, async (t) => {
-  interdire(nouveau);
+  interdire('*\\' + path.basename(nouveau));
   const dans = await ouvrirPrete(); dans("document.querySelector('header [data-maj]').click()");
   await jusqua(() => dans(`${texteMaj}.includes('n’a pas pu s’installer')`), 'aucun message');
   t.diagnostic('raison donnée par Windows : ' + await dans("document.getElementById('maj-etat').title"));
@@ -116,11 +114,12 @@ test('Windows bloque le nouvel installateur : l’ancienne version reste ouverte
 });
 
 test('Windows bloque le nouveau programme : limite connue, réinstaller l’ancienne version répare', options, async (t) => {
-  interdire(path.join(essai, 'win-unpacked', 'Momentum.exe'));
-  const dans = await ouvrirPrete(); await poserTaille(dans, 32); dans('window.close()'); await inscrite(suivante); await installateursFinis();
+  const dans = await ouvrirPrete(); await poserTaille(dans, 32);
+  interdire('*\\Programs\\momentum\\Momentum.exe'); // le logiciel déjà ouvert continue
+  dans('window.close()'); await inscrite(suivante); await installateursFinis();
   const r = spawnSync(programme, [], { timeout: 5000 }); t.diagnostic('ouverture de la nouvelle version : ' + (r.error?.code || 'acceptée'));
   assert.ok(r.error && r.error.code !== 'ETIMEDOUT');
-  installer(ancien);
+  interdire(); installer(ancien);
   const apres = await ouvrir(programme);
   assert.equal(await apres("document.getElementById('taille').value"), '32');
 });
