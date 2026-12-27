@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Momentum</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="page">
+<header>
+  <div><h1>Momentum</h1><p class="etat" id="etat" role="status">Chargement des cours…</p></div>
+  <div class="actions"><button class="btn" id="maj" type="button">Actualiser</button><button class="btn plein" id="ouvrir" type="button">Réglages</button></div>
+</header>
+<p class="avis" id="avis" hidden></p>
+<div class="barre">
+<ul class="legende"><li><i class="f-haut"></i>Hausse</li><li><i class="f-neutre"></i>Neutre</li><li><i class="f-bas"></i>Baisse</li><li class="aide">Cliquer sur une ligne affiche son graphique</li></ul>
+<div class="taille"><label for="taille">Taille des lignes</label><input type="range" id="taille" min="22" max="76" step="1"><button class="btn" id="ajuster" type="button" aria-pressed="true">Tout voir</button></div>
+</div>
+<table id="tab">
+  <colgroup><col class="nom"><col class="der"><col><col><col><col></colgroup>
+  <thead><tr><th scope="col">Actif</th><th scope="col" class="der">Dernier</th><th scope="col">1 mois</th><th scope="col">3 mois</th><th scope="col">6 mois</th><th scope="col">12 mois</th></tr></thead>
+</table>
+<details class="methode" id="methode"><summary>Méthode et sources</summary>
+  <p>Chaque variation compare le dernier cours à la clôture du même jour, 1, 3, 6 ou 12 mois plus tôt, ou à la dernière clôture disponible avant ce jour. Pour les taux à 10 ans, la variation est un écart en points de base (100 pb = 1 point de pourcentage).</p>
+  <p>Cuivre, Brent et or : contrat à terme de référence. Copper/gold : cuivre en dollars la livre, divisé par l’or en dollars l’once, multiplié par 1 000. USD/EUR : valeur d’un dollar en euros.</p>
+  <p>Sources : Yahoo Finance, cours pouvant être différés d’environ 15 minutes, et Deutsche Bundesbank pour le taux allemand, publié une fois par jour ouvré. Outil d’information, pas un conseil en investissement.</p>
+</details>
+</div>
+
+<dialog id="reg" aria-labelledby="regt">
+  <div class="tete"><h2 id="regt">Réglages</h2><button class="btn" id="defaut" type="button">Réinitialiser</button><button class="btn plein" id="fermer" type="button">Fermer</button></div>
+  <div class="corps">
+    <h3>Couleurs</h3>
+    <div class="coul"><label>Hausse<input type="color" id="c-haut"></label><label>Neutre<input type="color" id="c-neutre"></label><label>Baisse<input type="color" id="c-bas"></label></div>
+    <div class="ligne"><button class="btn" type="button" data-pal="classique">Vert, jaune, rouge</button><button class="btn" type="button" data-pal="daltonien">Adapté au daltonisme</button></div>
+    <h3>Seuils</h3>
+    <p>Entre les deux seuils, la case prend la couleur neutre.</p>
+    <div id="seuils"></div>
+    <h3>Couleurs inversées</h3>
+    <p>Pour les lignes cochées, une hausse prend la couleur de la baisse.</p>
+    <div class="coches" id="inv"></div>
+    <h3><label for="nasdaq">Indice Nasdaq</label></h3>
+    <select id="nasdaq"><option value="ixic">Nasdaq Composite</option><option value="ndx">Nasdaq 100</option></select>
+    <p class="note">Les réglages sont enregistrés sur cet ordinateur.</p>
+  </div>
+</dialog>
+<script src="../commun/calcul.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
