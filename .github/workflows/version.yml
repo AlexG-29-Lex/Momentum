@@ -13,7 +13,7 @@ permissions:
 jobs:
   installateur:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -41,7 +41,12 @@ jobs:
 
       - name: Fabrication de l'installateur
         run: npm run installateur
-      - name: Essai de l'installateur
+      - name: Version suivante, pour essayer la mise à jour ; elle n'est jamais publiée
+        shell: bash
+        run: |
+          suivante="$(node -p "const [a, b, c] = require('./package.json').version.split('.'); [a, b, +c + 1].join('.')")"
+          npm run installateur -- -c.extraMetadata.version="$suivante" -c.directories.output=dist-essai
+      - name: Essai de l'installateur et des mises à jour
         run: npm run test:installateur
         env:
           MOMENTUM_CAPTURES: captures
@@ -55,7 +60,10 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: installateur
-          path: dist/Momentum-Setup-*.exe
+          path: |
+            dist/Momentum-Setup-*.exe
+            dist/Momentum-Setup-*.exe.blockmap
+            dist/latest.yml
           if-no-files-found: error
           retention-days: 14
 
@@ -70,12 +78,21 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: installateur
+      # Une étiquette créée sur le site de GitHub crée aussi une version vide : elle est alors complétée.
+      # latest.yml part en dernier : c'est lui qui annonce la version aux logiciels installés.
       - name: Publication, sans passer par un brouillon à valider
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release create "$GITHUB_REF_NAME" Momentum-Setup-*.exe --verify-tag --draft=false \
-            --title "Momentum ${GITHUB_REF_NAME#v}" \
-            --notes "Installateur pour Windows 10 (version 1809 ou plus récente) et Windows 11, 64 bits. Outil d'information, pas un conseil en investissement."
+          titre="Momentum ${GITHUB_REF_NAME#v}"
+          notes="Installateur pour Windows 10 (version 1809 ou plus récente) et Windows 11, 64 bits. Outil d'information, pas un conseil en investissement."
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" Momentum-Setup-*.exe Momentum-Setup-*.exe.blockmap --clobber
+            gh release upload "$GITHUB_REF_NAME" latest.yml --clobber
+            gh release edit "$GITHUB_REF_NAME" --draft=false --prerelease=false --latest --title "$titre" --notes "$notes"
+          else
+            gh release create "$GITHUB_REF_NAME" Momentum-Setup-*.exe Momentum-Setup-*.exe.blockmap latest.yml \
+              --verify-tag --draft=false --latest --title "$titre" --notes "$notes"
+          fi
           test "$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft)" = false

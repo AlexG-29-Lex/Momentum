@@ -104,6 +104,23 @@ function etat(){
  taille();
 }
 
+/* --- mises à jour --- */
+function majLogiciel({version,etape,nouvelle,raison,refusee}){
+ const p=$('maj-etat'),prete=etape==='prete';
+ p.textContent='Version '+version+'. '+({
+  inactif:'Pas de mise à jour automatique en développement.',repos:'',verification:'Recherche d’une nouvelle version…',
+  'a-jour':'Le logiciel est à jour.',telechargement:'Téléchargement de la version '+nouvelle+'…',
+  echec:'La recherche de mise à jour n’a pas abouti. Le logiciel fonctionne normalement et réessaiera plus tard.',
+  prete:refusee?'La version '+nouvelle+' n’a pas pu s’installer : Windows l’a peut-être bloquée. Le logiciel continue de fonctionner avec la version '+version+'.'
+   :'La version '+nouvelle+' est prête. Elle s’installera à la fermeture du logiciel.'}[etape]);
+ p.title=raison;
+ $('maj-verifier').hidden=prete;$('maj-verifier').disabled=!['repos','a-jour','echec'].includes(etape);
+ // En tête du tableau, le bouton disparaît si Windows refuse cette version ; il reste dans les réglages
+ document.querySelectorAll('[data-maj]').forEach(b=>{b.hidden=!prete||(refusee&&!b.closest('dialog'))});
+}
+$('maj-verifier').onclick=()=>momentum.verifierMaj();
+document.querySelectorAll('[data-maj]').forEach(b=>b.onclick=()=>momentum.installerMaj());
+
 /* --- réglages --- */
 function garder(){momentum.garderReglages(reg);couleurs();dessiner()}
 function panneau(){
@@ -142,6 +159,6 @@ document.fonts?.ready.then(taille);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-(cours.heure||0)>6e5)momentum.actualiser()});
 
 const recevoir=c=>{cours=c;dessiner();etat()};
-momentum.surCours(recevoir);
-momentum.demarrer().then(d=>{reg=d.reglages;couleurs();recevoir(d.cours)});
+momentum.surCours(recevoir);momentum.surMaj(majLogiciel);
+momentum.demarrer().then(d=>{reg=d.reglages;couleurs();recevoir(d.cours);majLogiciel(d.maj)});
 }

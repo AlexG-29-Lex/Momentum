@@ -5,7 +5,7 @@ directories:
   output: dist
   buildResources: installateur
 
-# Seuls ces fichiers sont livrés : ni tests/, ni momentum-worker.js
+# Seuls ces fichiers sont livrés, avec electron-updater : ni tests/, ni momentum-worker.js
 files:
   - src/**/*
   - package.json
@@ -30,5 +30,8 @@ nsis:
   include: installateur/installateur.nsh
   packElevateHelper: false # outil de demande de droits d’administrateur, inutile ici
 
-# La publication est faite par .github/workflows/version.yml
-publish: null
+# Où le logiciel cherche ses mises à jour. La publication est faite par .github/workflows/version.yml
+publish:
+  provider: github
+  owner: AlexG-29-Lex
+  repo: Momentum

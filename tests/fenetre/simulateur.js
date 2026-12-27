@@ -17,6 +17,13 @@ app.setName('Momentum');
 const reel = Date.now.bind(Date), depart = reel(), faux = Date.parse('2026-12-24T18:05:00Z');
 Date.now = () => faux + reel() - depart;
 
+// Le logiciel se croit installé, avec un faux electron-updater
+if (scenarios[scenario].chercheur) {
+  Object.defineProperty(app, 'isPackaged', { get: () => true });
+  const autoUpdater = Object.assign(new (require('node:events'))(), scenarios[scenario].chercheur);
+  const nom = require.resolve('electron-updater'); require.cache[nom] = { id: nom, filename: nom, loaded: true, exports: { autoUpdater } };
+}
+
 const demandes = []; // adresses demandées par le logiciel
 function repondre(requete) {
   const url = new URL(requete.url), panne = scenarios[scenario].panne || (() => false);
