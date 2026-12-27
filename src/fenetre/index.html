@@ -11,7 +11,7 @@
 <div class="page">
 <header>
   <div><h1>Momentum</h1><p class="etat" id="etat" role="status">Chargement des cours…</p></div>
-  <div class="actions"><button class="btn" id="maj" type="button">Actualiser</button><button class="btn plein" id="ouvrir" type="button">Réglages</button></div>
+  <div class="actions"><button class="btn" data-maj type="button" hidden>Redémarrer pour mettre à jour</button><button class="btn" id="maj" type="button">Actualiser</button><button class="btn plein" id="ouvrir" type="button">Réglages</button></div>
 </header>
 <p class="avis" id="avis" hidden></p>
 <div class="barre">
@@ -43,6 +43,9 @@
     <div class="coches" id="inv"></div>
     <h3><label for="nasdaq">Indice Nasdaq</label></h3>
     <select id="nasdaq"><option value="ixic">Nasdaq Composite</option><option value="ndx">Nasdaq 100</option></select>
+    <h3>Mises à jour</h3>
+    <p id="maj-etat" role="status"></p>
+    <div class="ligne"><button class="btn" id="maj-verifier" type="button">Vérifier les mises à jour</button><button class="btn plein" data-maj type="button" hidden>Redémarrer pour mettre à jour</button></div>
     <p class="note">Les réglages sont enregistrés sur cet ordinateur.</p>
   </div>
 </dialog>

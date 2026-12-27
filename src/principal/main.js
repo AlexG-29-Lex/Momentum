@@ -1,4 +1,4 @@
-/* Processus principal : cours, réglages, fenêtre. */
+/* Processus principal : cours, réglages, mises à jour, fenêtre. */
 'use strict';
 const path = require('node:path');
 const { app, BrowserWindow, Menu, ipcMain, nativeTheme, net, screen, session, shell } = require('electron');
@@ -6,8 +6,10 @@ const { sources, reglagesValides } = require('../commun/calcul.js');
 const { chercher } = require('./sources.js');
 const { creerCours } = require('./cours.js');
 const { creerStockage } = require('./stockage.js');
+const { creerMajs } = require('./majs.js');
 
 const TOUTES_LES = 15 * 60 * 1000; // 15 minutes entre deux relevés
+const MAJ_TOUTES_LES = 6 * 60 * 60 * 1000; // 6 heures entre deux recherches de mise à jour
 let fenetre = null;
 
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -31,9 +33,19 @@ function demarrer() {
     sauver: (donnees) => stockage.ecrire('cours', donnees),
   });
 
+  const majs = creerMajs({
+    version: app.getVersion(),
+    chercheur: app.isPackaged ? require('electron-updater').autoUpdater : null,
+    stockage,
+    surChange: (etat) => { if (fenetre) fenetre.webContents.send('maj', etat); },
+    quitter: () => app.quit(),
+  });
+
   const deLaFenetre = (evenement) => !!fenetre && evenement.senderFrame === fenetre.webContents.mainFrame;
-  ipcMain.handle('demarrer', (e) => deLaFenetre(e) ? { reglages, cours: cours.etat() } : null);
+  ipcMain.handle('demarrer', (e) => deLaFenetre(e) ? { reglages, cours: cours.etat(), maj: majs.etat() } : null);
   ipcMain.on('actualiser', (e) => { if (deLaFenetre(e)) cours.actualiser(); });
+  ipcMain.on('verifier-maj', (e) => { if (deLaFenetre(e)) majs.verifier(); });
+  ipcMain.on('installer-maj', (e) => { if (deLaFenetre(e)) majs.installer(); });
   ipcMain.on('reglages', (e, recus) => {
     if (!deLaFenetre(e)) return;
     const avant = reglages.nasdaq;
@@ -43,6 +55,7 @@ function demarrer() {
   });
 
   app.on('before-quit', () => stockage.finir());
+  app.on('quit', () => majs.fermeture()); // non émis à l'arrêt de Windows : rien ne s'installe à ce moment-là
   app.on('window-all-closed', () => app.quit());
 
   Menu.setApplicationMenu(null);
@@ -52,6 +65,8 @@ function demarrer() {
 
   cours.actualiser();
   setInterval(() => cours.actualiser(), TOUTES_LES);
+  majs.verifier();
+  setInterval(() => majs.verifier(), MAJ_TOUTES_LES);
 }
 
 function ouvrirFenetre(avantFinDeSession) {

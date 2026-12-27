@@ -116,6 +116,17 @@ Voir partie 7.
 ### Étape 5 : livraison
 Notice d'une page en français : téléchargement, message « Windows a protégé votre ordinateur » (Informations complémentaires, puis Exécuter quand même), réglages, alertes, désinstallation.
 
+**Limite à expliquer dans la notice : Windows 11 et le Contrôle intelligent des applications**
+
+Cette protection de Windows 11 peut refuser un programme non signé. Windows 10 ne l'a pas. Ne jamais demander de la désactiver.
+
+- **Désinstallation** : constaté le 27/12/2026 sur un PC Windows 11 avec la version 0.1.0, « Uninstall Momentum.exe » est bloqué. La marche à suivre reste à définir et à essayer sur un PC à l'étape 5.
+- **Ancien désinstallateur bloqué pendant une mise à jour** : la mise à jour se termine quand même.
+- **Nouvel installateur bloqué** : la version en place continue de fonctionner et le dit dans les réglages. Après un refus, elle n'essaie plus d'installer cette version à la fermeture ; le bouton reste dans les réglages.
+- **Nouveau logiciel bloqué après son installation** : Momentum ne s'ouvre plus et ne peut pas l'expliquer lui-même. Réinstaller par-dessus la version précédente, depuis GitHub Releases, le répare et garde les réglages, à condition que Windows accepte cette version.
+
+Les trois derniers points ont été essayés sur une machine Windows de GitHub, avec une règle de blocage de Windows, pas avec le Contrôle intelligent des applications lui-même. Seule une signature du logiciel lèverait vraiment cette limite ; la décision actuelle est de ne pas signer (partie 2).
+
 ## 7. Alertes
 
 **Deux types**

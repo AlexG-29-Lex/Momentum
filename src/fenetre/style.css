@@ -17,6 +17,7 @@ h1{font-size:30px;line-height:1.05;margin:0;font-weight:700;letter-spacing:-.01e
 .btn{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-weight:600;cursor:pointer}
 .btn:hover{background:var(--soft)}
 .btn.plein{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn[hidden]{display:none}
 .btn[disabled]{opacity:.55;cursor:default}
 .barre{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 20px;margin-bottom:2px}
 .taille{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mut)}

@@ -31,6 +31,18 @@ module.exports = {
   premierHorsLigne: { panne: () => 'reseau', async jouer(o) { await o.taille1366(); const r = await o.lire(); await o.capturer('5-premier-lancement-sans-internet'); return { depart: r }; } },
   // Deux sources en panne, les autres répondent
   partiel: { panne: (id) => id === 'de10' ? 503 : id === 'cuivre' ? 429 : 0, async jouer(o) { await o.taille1366(); return { depart: await o.lire() }; } },
+  // Une nouvelle version est prête, mais l'installateur ne peut pas démarrer
+  maj: {
+    chercheur: { checkForUpdates: async () => ({ isUpdateAvailable: true, updateInfo: { version: '99.0.0' }, downloadPromise: Promise.resolve([require('node:path').join(__dirname, 'absent.exe')]) }) },
+    async jouer(o) {
+      const lire = () => o.page(() => ({ texte: document.getElementById('maj-etat').textContent, verifier: !document.getElementById('maj-verifier').hidden, boutons: [...document.querySelectorAll('[data-maj]')].map((b) => !b.hidden) }));
+      await o.taille1366(); await o.attendre(200);
+      const prete = await lire(), depart = await o.lire(); await o.capturer('6-mise-a-jour-prete');
+      await o.page(cliquer, 'header [data-maj]'); await o.attendre(500);
+      const refusee = await lire(); await o.page(cliquer, '#ouvrir'); await o.page(() => document.getElementById('maj-etat').scrollIntoView()); await o.attendre(200); await o.capturer('7-mise-a-jour-refusee');
+      return { prete, refusee, depart };
+    },
+  },
   // Tentatives de sortir de la fenêtre
   securite: {
     async jouer(o) {

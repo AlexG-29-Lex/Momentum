@@ -48,8 +48,8 @@ test('cours affichés, réglages conservés, puis sans internet', async (t) => {
     assert.equal(un.demandes.length, 13); assert.equal(un.nouvelles.length, 1); assert.match(un.nouvelles[0], /%5ENDX/);
     for (const d of un.demandes) assert.match(d.agent, /^Mozilla\/5\.0 \(Windows/);
   });
-  await t.test('la fenêtre n’a pas accès à Node, seulement aux 4 fonctions prévues', () => {
-    assert.equal(un.depart.node, 'undefinedundefined'); assert.deepEqual(un.depart.api, ['actualiser', 'demarrer', 'garderReglages', 'surCours']);
+  await t.test('la fenêtre n’a pas accès à Node, seulement aux 7 fonctions prévues', () => {
+    assert.equal(un.depart.node, 'undefinedundefined'); assert.deepEqual(un.depart.api, ['actualiser', 'demarrer', 'garderReglages', 'installerMaj', 'surCours', 'surMaj', 'verifierMaj']);
   });
 
   const deux = lancer('horsLigne', 'suite');
@@ -75,6 +75,13 @@ test('premier lancement sans internet : aucun chiffre inventé', () => {
   assert.equal(v.lignes.length, 13);
   for (const l of v.lignes) { assert.equal(l.valeur, '–'); assert.deepEqual(l.cases, Array(4).fill(['–', 'vide'])); }
   assert.match(v.avis, /Aucun cours n’est encore enregistré/); assert.equal(v.etat, 'Cours non chargés'); sansDefilement(v);
+});
+
+test('mise à jour prête puis refusée : le logiciel reste ouvert et le dit', () => {
+  const v = lancer('maj', 'maj');
+  assert.match(v.prete.texte, /^Version \S+\. La version 99\.0\.0 est prête\. Elle s’installera à la fermeture/);
+  assert.deepEqual([v.prete.verifier, v.prete.boutons], [false, [true, true]]); sansDefilement(v.depart);
+  assert.match(v.refusee.texte, /99\.0\.0 n’a pas pu s’installer.*continue de fonctionner/); assert.deepEqual(v.refusee.boutons, [false, true]);
 });
 
 test('la fenêtre reste sur ses propres fichiers', () => {
