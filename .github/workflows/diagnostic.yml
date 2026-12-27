@@ -11,19 +11,24 @@ jobs:
     steps:
       - shell: powershell
         run: |
-          $t=[Diagnostics.Stopwatch]::StartNew(); function E($m){ Write-Host ("{0,6:n1} s  {1}" -f $t.Elapsed.TotalSeconds,$m) }
-          $d="$env:RUNNER_TEMP\d"; mkdir $d | Out-Null; Copy-Item (Get-Command node).Source $d\essai.exe
+          $d="$env:RUNNER_TEMP\d"; mkdir $d | Out-Null
           $id='{5E2B7C1A-93D4-4F0E-8A66-1C7D90B3E2F5}'
-          function Poser($fichiers) {
-            $x=[IO.File]::ReadAllText("$env:windir\schemas\CodeIntegrity\ExamplePolicies\AllowAll.xml"); $regles=''; $refs=''; $n=0
-            foreach($f in $fichiers){ $n++; $h=(Get-AppLockerFileInformation -Path $f).Hash.HashDataString -replace '^0x',''; Write-Host $h; $regles+="<Deny ID=`"ID_DENY_D_$n`" FriendlyName=`"essai`" Hash=`"$h`" />"; $refs+="<FileRuleRef RuleID=`"ID_DENY_D_$n`" />" }
-            $x=$x -replace '<FileRules>',"<FileRules>$regles" -replace '<FileRulesRef>',"<FileRulesRef>$refs" -replace '<PolicyID>[^<]*',"<PolicyID>$id" -replace '<BasePolicyID>[^<]*',"<BasePolicyID>$id"
-            [IO.File]::WriteAllText("$d\x.xml",$x); E 'xml'; ConvertFrom-CIPolicy $d\x.xml "$d\$id.cip" | Out-Null; E 'conversion'
-            CiTool.exe --update-policy "$d\$id.cip" --json; E "CiTool $LASTEXITCODE"
+          Add-Type -OutputAssembly "$d\essai.exe" -OutputType ConsoleApplication -TypeDefinition 'class P { static int Main() { return 7; } }'
+          Copy-Item $d\essai.exe $d\chemin.exe
+          function Lancer($f) { node -e "const r=require('child_process').spawnSync(process.argv[1],[],{timeout:9000});console.log(process.argv[1].split('\\').pop(), r.error&&[r.error.code,r.error.errno,r.error.message], r.status)" $f }
+          function Poser($regle) {
+            $x=[IO.File]::ReadAllText("$env:windir\schemas\CodeIntegrity\ExamplePolicies\AllowAll.xml")
+            $x=$x -replace '<FileRules>',"<FileRules>$regle" -replace '<PolicyID>[^<]*',"<PolicyID>$id" -replace '<BasePolicyID>[^<]*',"<BasePolicyID>$id"
+            if($regle){ $x=$x -replace '<FileRulesRef>',"<FileRulesRef><FileRuleRef RuleID=`"ID_DENY_D_1`" />" }
+            $script:v++; $x=$x -replace '<VersionEx>[^<]*',"<VersionEx>1.0.9.$v"
+            [IO.File]::WriteAllText("$d\x.xml",$x); ConvertFrom-CIPolicy $d\x.xml "$d\$id.cip" | Out-Null
+            CiTool.exe --update-policy "$d\$id.cip" --json; Write-Host " code $LASTEXITCODE"; Start-Sleep 2
           }
-          $js="const r=require('child_process').spawnSync(process.argv[1],['--version'],{timeout:5000});console.log('lancement', r.error&&[r.error.code,r.error.errno,r.error.message], r.status)"
-          node -e $js $d\essai.exe
-          Copy-Item C:\Windows\System32\where.exe $d\where.exe; $js2=$js.Replace("'--version'","'node'")
-          Poser @("$d\where.exe"); node -e $js2 $d\where.exe; Copy-Item $d\where.exe $d\copie.exe; node -e $js2 $d\copie.exe; node -e $js $d\essai.exe
-          Poser @(); node -e $js2 $d\where.exe; E 'fin'
+          [IO.File]::ReadAllText("$env:windir\schemas\CodeIntegrity\ExamplePolicies\AllowAll.xml") -split "`n" | Select-Object -Skip 38
+          $h=(Get-AppLockerFileInformation -Path $d\essai.exe).Hash.HashDataString -replace '^0x',''
+          Write-Host '--- empreinte'; Poser "<Deny ID=`"ID_DENY_D_1`" FriendlyName=`"e`" Hash=`"$h`" />"; Lancer $d\essai.exe
+          (CiTool.exe --list-policies --json | ConvertFrom-Json).Policies | Select-Object PolicyID,FriendlyName,Version,IsEnforced,IsAuthorized,IsOnDisk,Status | Format-Table -AutoSize | Out-String -Width 200
+          Get-WinEvent -LogName 'Microsoft-Windows-CodeIntegrity/Operational' -MaxEvents 12 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Id) $($_.Message.Substring(0,[Math]::Min(200,$_.Message.Length)))" }
+          Write-Host '--- chemin'; Poser "<Deny ID=`"ID_DENY_D_1`" FriendlyName=`"e`" FilePath=`"*\chemin.exe`" />"; Lancer $d\chemin.exe; Lancer $d\essai.exe
+          Write-Host '--- levee'; Poser ''; Lancer $d\essai.exe; Lancer $d\chemin.exe
           exit 0
