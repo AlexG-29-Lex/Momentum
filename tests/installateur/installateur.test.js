@@ -21,8 +21,10 @@ async function jusqua(condition, message, secondes = 30) {
   assert.fail(message);
 }
 
+// PSModulePath hérité de PowerShell 7 empêche Windows PowerShell de trouver ses propres modules
+const environnement = Object.fromEntries(Object.entries(process.env).filter(([nom]) => nom.toLowerCase() !== 'psmodulepath'));
 function powershell(code) {
-  const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `$ErrorActionPreference='Stop'; [Console]::OutputEncoding=[Text.Encoding]::UTF8; ${code}`], { encoding: 'utf8', timeout: 60000 });
+  const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `$ErrorActionPreference='Stop'; [Console]::OutputEncoding=[Text.Encoding]::UTF8; ${code}`], { encoding: 'utf8', timeout: 60000, env: environnement });
   assert.equal(r.status, 0, r.stderr); return r.stdout.trim();
 }
 const fiches = (racine) => JSON.parse(powershell(`ConvertTo-Json -Compress @(Get-ItemProperty '${racine}\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*' -ErrorAction SilentlyContinue | Where-Object DisplayName -eq 'Momentum' | Select-Object DisplayName, DisplayVersion, UninstallString)`) || '[]');
