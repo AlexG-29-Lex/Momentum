@@ -1,0 +1,34 @@
+# Fabrication de l'installateur Windows : npm run installateur
+appId: io.github.alexg-29-lex.momentum # ne plus changer : Windows reconnaît le logiciel à ce nom
+productName: Momentum
+directories:
+  output: dist
+  buildResources: installateur
+
+# Seuls ces fichiers sont livrés : ni tests/, ni momentum-worker.js
+files:
+  - src/**/*
+  - package.json
+
+win:
+  icon: src/assets/icone.png
+  target:
+    - target: nsis
+      arch: [x64]
+
+nsis:
+  oneClick: true # un double-clic installe puis ouvre le logiciel
+  perMachine: false # utilisateur courant, sans droits d'administrateur
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Momentum
+  artifactName: ${productName}-Setup-${version}.${ext}
+  uninstallDisplayName: Momentum
+  installerLanguages: [fr_FR]
+  language: "1036" # français
+  deleteAppDataOnUninstall: true # réglages et cours effacés à la désinstallation, gardés si on réinstalle par-dessus
+  include: installateur/installateur.nsh
+  packElevateHelper: false # outil de demande de droits d’administrateur, inutile ici
+
+# La publication est faite par .github/workflows/version.yml
+publish: null
