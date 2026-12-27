@@ -1,0 +1,4 @@
+# Mêmes fins de ligne sous Windows et sous Linux
+* text=auto eol=lf
+# Réponse de test gardée telle quelle
+tests/reponses/bundesbank.csv -text

@@ -1,0 +1,81 @@
+# Étiquette v* : tests, fabrication de l'installateur, puis publication dans GitHub Releases.
+# Pull request : les mêmes essais, sans rien publier.
+name: Version Windows
+
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  installateur:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: L'étiquette correspond à la version de package.json
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: |
+          version="v$(node -p "require('./package.json').version")"
+          if [ "$GITHUB_REF_NAME" != "$version" ]; then
+            echo "::error::Étiquette $GITHUB_REF_NAME, mais package.json indique $version"; exit 1
+          fi
+
+      - run: npm ci
+      - run: npx install-electron
+      - name: Tests des calculs et des sources
+        run: npm test
+      - name: Tests du logiciel complet
+        run: npm run test:fenetre
+        env:
+          MOMENTUM_CAPTURES: captures
+
+      - name: Fabrication de l'installateur
+        run: npm run installateur
+      - name: Essai de l'installateur
+        run: npm run test:installateur
+        env:
+          MOMENTUM_CAPTURES: captures
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: captures
+          path: captures/
+          retention-days: 14
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installateur
+          path: dist/Momentum-Setup-*.exe
+          if-no-files-found: error
+          retention-days: 14
+
+  publication:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: installateur
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: installateur
+      - name: Publication, sans passer par un brouillon à valider
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" Momentum-Setup-*.exe --verify-tag --draft=false \
+            --title "Momentum ${GITHUB_REF_NAME#v}" \
+            --notes "Installateur pour Windows 10 (version 1809 ou plus récente) et Windows 11, 64 bits. Outil d'information, pas un conseil en investissement."
+          test "$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft)" = false

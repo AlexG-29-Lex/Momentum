@@ -8,12 +8,15 @@
   "scripts": {
     "start": "electron .",
     "test": "node --test \"tests/unitaires/*.test.js\"",
-    "test:fenetre": "node --test \"tests/fenetre/*.test.js\""
+    "test:fenetre": "node --test \"tests/fenetre/*.test.js\"",
+    "installateur": "electron-builder --win nsis --x64 --publish never",
+    "test:installateur": "node --test \"tests/installateur/*.test.js\""
   },
   "engines": {
     "node": ">=22"
   },
   "devDependencies": {
-    "electron": "45.8.2"
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
   }
 }
