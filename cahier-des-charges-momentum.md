@@ -121,6 +121,7 @@ Notice d'une page en français : téléchargement, message « Windows a protég�
 Cette protection de Windows 11 peut refuser un programme non signé. Windows 10 ne l'a pas. Ne jamais demander de la désactiver.
 
 - **Désinstallation** : constaté le 27/12/2026 sur un PC Windows 11 avec la version 0.1.0, « Uninstall Momentum.exe » est bloqué. La marche à suivre reste à définir et à essayer sur un PC à l'étape 5.
+- **Première installation ou mise à jour à la main** : constaté le 27/12/2026 sur le même PC, `Momentum-Setup-1.0.0.exe` est bloqué alors que celui de la 0.1.0 avait été accepté. Chaque version peut être acceptée ou refusée.
 - **Ancien désinstallateur bloqué pendant une mise à jour** : la mise à jour se termine quand même.
 - **Nouvel installateur bloqué** : la version en place continue de fonctionner et le dit dans les réglages. Après un refus, elle n'essaie plus d'installer cette version à la fermeture ; le bouton reste dans les réglages.
 - **Nouveau logiciel bloqué après son installation** : Momentum ne s'ouvre plus et ne peut pas l'expliquer lui-même. Réinstaller par-dessus la version précédente, depuis GitHub Releases, le répare et garde les réglages, à condition que Windows accepte cette version.
