@@ -29,4 +29,5 @@ test('la version publiée se met à jour seule depuis GitHub', { skip: permis ? 
   const apres = await ouvrir(programme, true);
   assert.ok((await apres(texteMaj)).startsWith(`Version ${attendue}.`));
   assert.equal(await apres("document.getElementById('taille').value"), '33', 'réglages conservés');
+  apres('window.close()'); await jusqua(() => processus() === 0, 'le logiciel ne se ferme pas'); // resté ouvert, il empêche l'essai de se terminer
 });
