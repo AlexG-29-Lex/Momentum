@@ -1,7 +1,7 @@
 {
   "name": "momentum",
   "productName": "Momentum",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Momentum à 1, 3, 6 et 12 mois de 13 lignes de marché",
   "private": true,
   "main": "src/principal/main.js",
@@ -9,6 +9,7 @@
     "start": "electron .",
     "test": "node --test \"tests/unitaires/*.test.js\"",
     "test:fenetre": "node --test \"tests/fenetre/*.test.js\"",
+    "test:publication": "node --test \"tests/publication/*.test.js\"",
     "installateur": "electron-builder --win nsis --x64 --publish never",
     "test:installateur": "node --test --test-concurrency=1 \"tests/installateur/*.test.js\""
   },

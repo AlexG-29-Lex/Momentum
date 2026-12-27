@@ -1,6 +1,7 @@
 /* Outils communs aux essais de l'installateur et des mises à jour, sous Windows. */
 'use strict';
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const { spawn, spawnSync } = require('node:child_process');
 const path = require('node:path');
 
@@ -32,8 +33,8 @@ function installer(installateur) {
 }
 
 // Ouvre le logiciel installé et rend une fonction qui exécute du code dans sa fenêtre
-async function ouvrir(programme) {
-  spawn(programme, [`--remote-debugging-port=${PORT}`, '--proxy-server=http://127.0.0.1:9'], { detached: true, stdio: 'ignore' }).unref();
+async function ouvrir(programme, internet = false) {
+  spawn(programme, [`--remote-debugging-port=${PORT}`, ...(internet ? [] : ['--proxy-server=http://127.0.0.1:9'])], { detached: true, stdio: 'ignore' }).unref();
   const page = await jusqua(async () => {
     try { return (await (await fetch(`http://127.0.0.1:${PORT}/json`)).json()).find((p) => p.type === 'page'); } catch { return null; }
   }, 'la fenêtre ne s’est pas ouverte');
@@ -49,4 +50,16 @@ async function ouvrir(programme) {
   return dans;
 }
 
-module.exports = { permis, attendre, jusqua, powershell, fiches, processus, installer, ouvrir, dossier, programme, donnees };
+// Les essais n'interrogent jamais les vraies sources de cours ; rend la fonction qui rétablit l'accès
+function couperSources() {
+  const hotes = path.join(process.env.SystemRoot, 'System32/drivers/etc/hosts'), avant = fs.readFileSync(hotes);
+  fs.appendFileSync(hotes, '\r\n' + ['query1.finance.yahoo.com', 'query2.finance.yahoo.com', 'api.statistiken.bundesbank.de'].map((h) => '127.0.0.1 ' + h).join('\r\n') + '\r\n');
+  return () => fs.writeFileSync(hotes, avant);
+}
+
+const texteMaj = "document.getElementById('maj-etat').textContent";
+const installateursFinis = () => jusqua(() => Number(powershell("@(Get-Process Momentum-Setup* -ErrorAction SilentlyContinue).Count")) === 0, 'l’installateur ne se termine pas', 90);
+const inscrite = (v) => jusqua(() => { const f = fiches('HKCU:'); return f.length === 1 && f[0].DisplayVersion === v; }, 'version inscrite : ' + v + ' attendue', 90);
+const poserTaille = (dans, n) => dans(`(() => { const e = document.getElementById('taille'); e.value = ${n}; e.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+
+module.exports = { couperSources, texteMaj, installateursFinis, inscrite, poserTaille, permis, attendre, jusqua, powershell, fiches, processus, installer, ouvrir, dossier, programme, donnees };

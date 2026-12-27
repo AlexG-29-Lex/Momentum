@@ -10,14 +10,13 @@ const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
 const { version } = require('../../package.json');
-const { permis, jusqua, powershell, fiches, processus, installer, ouvrir, dossier, programme } = require('./outils.js');
+const { couperSources, texteMaj, installateursFinis, inscrite, poserTaille, permis, jusqua, powershell, fiches, processus, installer, ouvrir, dossier, programme } = require('./outils.js');
 
 const suivante = version.replace(/\d+$/, (n) => +n + 1);
 const essai = path.join(__dirname, '../../dist-essai');
 const ancien = path.join(__dirname, `../../dist/Momentum-Setup-${version}.exe`), nouveau = path.join(essai, `Momentum-Setup-${suivante}.exe`);
-const HOTES = path.join(process.env.SystemRoot || '', 'System32/drivers/etc/hosts');
 const options = { skip: permis ? false : 'réservé à GitHub Actions sous Windows', timeout: 240000 };
-let temporaire, serveur, adresse, hotes, annonce, demandes, interdits = false, numero = 0;
+let temporaire, serveur, adresse, retablir, annonce, demandes, interdits = false, numero = 0;
 
 // Interdit à Windows de lancer les programmes à ces emplacements, par exemple '*\\essai.exe' ; une liste vide lève l'interdiction.
 // Règle écrite à la main : New-CIPolicyRule met plus de 3 minutes sur ces machines.
@@ -37,10 +36,6 @@ function interdire(...chemins) {
   }
 }
 
-const texteMaj = "document.getElementById('maj-etat').textContent";
-const installateursFinis = () => jusqua(() => Number(powershell("@(Get-Process Momentum-Setup* -ErrorAction SilentlyContinue).Count")) === 0, 'l’installateur ne se termine pas', 90);
-const inscrite = (v) => jusqua(() => { const f = fiches('HKCU:'); return f.length === 1 && f[0].DisplayVersion === v; }, 'version inscrite : ' + v + ' attendue', 90);
-const poserTaille = (dans, n) => dans(`(() => { const e = document.getElementById('taille'); e.value = ${n}; e.dispatchEvent(new Event('input', { bubbles: true })); })()`);
 async function ouvrirPrete() {
   const dans = await ouvrir(programme);
   await jusqua(() => dans(`${texteMaj}.includes('${suivante}') && !document.querySelector('dialog [data-maj]').hidden`), 'mise à jour non proposée', 90);
@@ -64,12 +59,11 @@ before(async () => {
   });
   await new Promise((ok) => serveur.listen(0, '127.0.0.1', ok)); adresse = `http://127.0.0.1:${serveur.address().port}/`;
   // Le logiciel rouvert par l'installateur ne doit pas interroger les vraies sources
-  hotes = fs.readFileSync(HOTES);
-  fs.appendFileSync(HOTES, '\r\n' + ['query1.finance.yahoo.com', 'query2.finance.yahoo.com', 'api.statistiken.bundesbank.de'].map((h) => '127.0.0.1 ' + h).join('\r\n') + '\r\n');
+  retablir = couperSources();
 });
 after(() => {
   if (!permis) return;
-  if (hotes) fs.writeFileSync(HOTES, hotes);
+  retablir?.();
   if (interdits) interdire();
   serveur?.close(); serveur?.closeAllConnections();
 });

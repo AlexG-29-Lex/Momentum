@@ -96,3 +96,28 @@ jobs:
               --verify-tag --draft=false --latest --title "$titre" --notes "$notes"
           fi
           test "$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft)" = false
+
+  # Avec les versions publiées et par internet : la précédente s'installe et doit passer seule à la nouvelle.
+  # Sur une pull request, la dernière version publiée doit seulement se dire à jour.
+  mise-a-jour-reelle:
+    if: ${{ !cancelled() && (github.event_name == 'pull_request' || needs.publication.result == 'success') }}
+    needs: publication
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Version publiée précédente
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          ancienne="$(gh api "repos/$GH_REPO/releases" --jq '[.[] | select(.draft | not) | select(.tag_name != env.GITHUB_REF_NAME) | select(any(.assets[]; .name == "latest.yml"))][0].tag_name')"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then attendue="$GITHUB_REF_NAME"; else attendue="$ancienne"; fi
+          gh release download "$ancienne" --pattern 'Momentum-Setup-*.exe' --dir publiee
+          echo "MOMENTUM_ANCIENNE=${ancienne#v}" >> "$GITHUB_ENV"
+          echo "MOMENTUM_ATTENDUE=${attendue#v}" >> "$GITHUB_ENV"
+      - run: npm run test:publication
