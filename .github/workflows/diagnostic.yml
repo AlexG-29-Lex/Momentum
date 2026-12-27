@@ -1,0 +1,30 @@
+# Provisoire : trouve l'étape qui bloque dans la pose d'une règle de contrôle d'applications.
+name: Diagnostic provisoire
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  regle:
+    runs-on: windows-latest
+    timeout-minutes: 6
+    steps:
+      - shell: powershell
+        run: |
+          $t=[Diagnostics.Stopwatch]::StartNew(); function E($m){ Write-Host ("{0,6:n1} s  {1}" -f $t.Elapsed.TotalSeconds,$m) }
+          $d="$env:RUNNER_TEMP\d"; mkdir $d | Out-Null; Copy-Item C:\Windows\System32\where.exe $d\essai.exe
+          $b="$env:windir\schemas\CodeIntegrity\ExamplePolicies\AllowAll.xml"; Get-Content $b -TotalCount 40
+          Get-Command CiTool.exe | Out-String | Write-Host; & CiTool.exe --help | Out-String | Write-Host; E 'aide CiTool'
+          Import-Module ConfigCI; E 'module'
+          $r=New-CIPolicyRule -Level Hash -Deny -DriverFilePath $d\essai.exe; E "regles $(@($r).Count)"
+          Merge-CIPolicy -PolicyPaths $b -OutputFilePath $d\x.xml -Rules $r | Out-Null; E 'fusion'
+          Set-CIPolicyIdInfo -FilePath $d\x.xml -ResetPolicyID; E 'id'
+          $id='{5E2B7C1A-93D4-4F0E-8A66-1C7D90B3E2F5}'
+          $x=[IO.File]::ReadAllText("$d\x.xml") -replace '<PolicyID>[^<]*',"<PolicyID>$id" -replace '<BasePolicyID>[^<]*',"<BasePolicyID>$id"; [IO.File]::WriteAllText("$d\x.xml",$x)
+          Set-RuleOption -FilePath $d\x.xml -Option 3 -Delete; Set-RuleOption -FilePath $d\x.xml -Option 11; Set-RuleOption -FilePath $d\x.xml -Option 16; E 'options'
+          ConvertFrom-CIPolicy $d\x.xml "$d\$id.cip"; E 'conversion'
+          Get-Content $d\x.xml -TotalCount 60
+          $p=Start-Process CiTool.exe "--update-policy `"$d\$id.cip`" -json" -NoNewWindow -PassThru -RedirectStandardOutput $d\o.txt -RedirectStandardError $d\e.txt
+          if(-not $p.WaitForExit(60000)){ E 'CiTool ne rend pas la main'; $p.Kill() }; E "CiTool $($p.ExitCode)"; Get-Content $d\o.txt,$d\e.txt
+          node -e "const r=require('child_process').spawnSync(process.argv[1],['/?'],{timeout:5000});console.log('lancement', r.error&&[r.error.code,r.error.errno,r.error.message], r.status)" $d\essai.exe
+          E 'fin'
